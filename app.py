@@ -87,15 +87,14 @@ app_ui = ui.page_sidebar(
         ui.nav_control(ui.input_dark_mode(id = 'dark_mode')),
         id = 'pill'
     ),
-    # For AGPL Compliance
+    # For AGPL compliance
     ui.tags.footer(
         ui.tags.p(
-            "You can browse the source of this app ",
+            'You can browse the source of this app ',
             ui.tags.a(
                 'here', href = 'https://github.com/raneameya/navgraha',
                 target = '_blank'
-            ),
-            ".",
+            ), '.',
             style = 'color: #6c757d; font-size: 0.85rem;'
         ),
         style = 'margin-top: 25px;'
@@ -141,7 +140,7 @@ def server(input, output, session):
 
     @reactive.effect
     @reactive.event(input.search_place)
-    def input_modal():
+    def show_filtered_places():
         # Modal containing places
         m = ui.modal(
             ui.output_data_frame(id = 'filtered_places'),
@@ -155,7 +154,9 @@ def server(input, output, session):
     @reactive.event(input.save_birth)
     def ask_user_chart_name():
         m = ui.modal(
-            ui.input_text(id = 'chart_name', label = '', placeholder = 'Enter name...'),
+            ui.input_text(
+                id = 'chart_name', label = '', placeholder = 'Enter name...'
+            ),
             footer = ui.div(
                 ui.input_action_button(
                     id = 'confirm_save_birth', 
@@ -221,22 +222,27 @@ def server(input, output, session):
     @render.data_frame
     @reactive.event(input.load_all_births, refresh_births)
     def load_births_df():
-        return render.DataGrid(get_charts(), selection_mode = 'rows')
+        saved_charts = get_charts()
+        return render.DataGrid(
+            saved_charts, selection_mode = 'rows', 
+            filters = len(saved_charts) > 10
+        )
 
     # Show user table of saved birthdates when load all births is clicked
     @reactive.effect
     @reactive.event(input.load_all_births)
-    def input_modal():
+    def show_saved_charts():
         # Modal showing all charts of saves birth data
         m = ui.modal(
             ui.output_data_frame(id = 'load_births_df'),
             title = 'Select chart',
             footer = ui.div(
-                # Delete chart button has a smaller size to avoid unintentional click
+                # Delete chart button has a smaller size to avoid 
+                # unintentional click
                 ui.input_action_button(
                     id = 'delete_chart', 
                     label = 'Delete Selected', 
-                    class_ = 'btn-outline-danger btn-sm' # Smaller, outline style
+                    class_ = 'btn-outline-danger btn-sm' # Small, outline style
                 ),
                 # Non destructive actions
                 ui.div(
@@ -278,7 +284,8 @@ def server(input, output, session):
         # long as inputs aren't being read - defensive programming
         with reactive.isolate():
             ui.update_date(id = 'b_date', value = b_date)
-            # Custom update time bit - requires JS which is present in custom.js
+            # Custom update time bit - requires JS which 
+            # is present in custom.js
             session.send_input_message('b_time', {'value': b_time})
             ui.update_numeric(id = 'b_lon', value = lon)
             ui.update_numeric(id = 'b_lat', value = lat)
@@ -316,6 +323,8 @@ def server(input, output, session):
             )
         return None
 
+    # Create BirthEvent instance. Seed object containing all info to create 
+    # a chart (be needs user preferences like ayanāṁśa, house system, etc.)
     @reactive.calc
     def birth_event():
         # Default to today unless date is valid
@@ -340,6 +349,8 @@ def server(input, output, session):
         )
         return be
 
+    # Create SwissEphAdaptor object. This object combines birth data with 
+    # calculation preferences (e.g. ayanāṁśa, house system, etc.)
     @reactive.calc
     def swisseph_adaptor():
         se = SwissEphAdaptor(
